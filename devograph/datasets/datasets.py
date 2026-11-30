@@ -64,7 +64,7 @@ class CETemporalGraphKNN(DGLDataset):
             graph = dgl.knn_graph(pos, self.knn_k, self.knn_algorithm, self.knn_dist)
             graph.ndata['pos'] = pos
             for col in self.columns:
-                graph.ndata[col] = th.tensor(_raw_data['size'].to_numpy())
+                graph.ndata[col] = th.tensor(_raw_data[col].to_numpy())
             self.info['cell'].append(_raw_data['cell'].to_list())
             self.graphs.append(graph)
         
