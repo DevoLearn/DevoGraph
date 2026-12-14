@@ -131,20 +131,20 @@ def to_temporal_directed(cell_temp_datasets, ce_lineage_path, verbose=False):
         mother_idx:np.ndarray = np.array([])
 
         for j, daughter in enumerate(daughter_list):
-            if daughter not in lineage.daughter.values:
-                if verbose:
-                    print(f'daughter cel {daughter} is not in the daughter column of lineage tree, skip it.')
-                continue
-            mother = lineage[lineage.daughter == daughter].mother.unique()[0]
+            # link to the same cell in the previous frame, and to its mother if the cell has just divided
+            parents = [daughter]
+            if daughter in lineage.daughter.values:
+                parents.append(lineage[lineage.daughter == daughter].mother.unique()[0])
+            elif verbose:
+                print(f'daughter cell {daughter} is not in the daughter column of lineage tree, '
+                      f'only linking it to itself.')
             # TODO: the daughter cell in the last frame will be connected to the cell in the next frame
-            if mother not in mother_list:
+            _mother_idx = np.where(np.isin(mother_list, parents))[0] + mother_interval[0]
+            if len(_mother_idx) == 0:
                 if verbose:
-                    print(f'mother cell {mother} of the daughter cell {daughter} in the {i}th frame '
-                        f'is not in the the {i-1}th frame of the input temporal graphs, skip it')
+                    print(f'neither cell {daughter} in the {i}th frame nor its mother is in the '
+                          f'{i-1}th frame of the input temporal graphs, skip it')
                 continue
-            _mother_idx = (np.where((np.array(mother_list) == mother) | 
-                    (np.array(mother_list) == daughter))[0] + \
-                    mother_interval[0]) # left
             mother_idx = np.append(mother_idx, _mother_idx)
             daughter_idx = np.append(daughter_idx, 
                     np.repeat(j + daughter_interval[0], len(_mother_idx)))
