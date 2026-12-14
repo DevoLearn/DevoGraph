@@ -27,18 +27,24 @@ class CETemporalGraphKNN(DGLDataset):
         self.info = {'cell':[]}
         self.batch_graph = None
         self.columns=columns
+        if not hash_key:
+            # cache graphs built with different settings under different file names
+            hash_key = (knn_k, knn_algorithm, knn_dist, time_start, time_end, tuple(columns))
 
         super().__init__(name, url, raw_dir, save_dir, hash_key, 
                          force_reload, verbose, transform)
         
         
     def has_cache(self):
-        graph_path = os.path.join(self.save_dir,
-                                  self.name + '.bin')
-        if os.path.exists(graph_path):
-            return True
+        return os.path.exists(self.graph_path) and os.path.exists(self.info_path)
 
-        return False
+    @property
+    def graph_path(self):
+        return os.path.join(self.save_dir, f'{self.name}_{self.hash}.bin')
+
+    @property
+    def info_path(self):
+        return os.path.join(self.save_dir, f'{self.name}_{self.hash}_info.pkl')
 
     def download(self):
         if os.path.exists(self.raw_path):
@@ -69,12 +75,12 @@ class CETemporalGraphKNN(DGLDataset):
             self.graphs.append(graph)
         
     def save(self):
-        save_info(f'{self.save_dir}{self.name}_info.pkl', self.info)
-        save_graphs(f'{self.save_dir}{self.name}.bin', self.graphs)
+        save_info(self.info_path, self.info)
+        save_graphs(self.graph_path, self.graphs)
 
     def load(self):
-        self.graphs, _ = load_graphs(f'{self.save_dir}{self.name}.bin')
-        self.info = load_info(f'{self.save_dir}{self.name}_info.pkl')
+        self.graphs, _ = load_graphs(self.graph_path)
+        self.info = load_info(self.info_path)
 
     def set_batch_graph(self, batch_graph):
         self.batch_graph = batch_graph
