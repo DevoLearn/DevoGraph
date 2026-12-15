@@ -90,7 +90,7 @@ Place your CSV in the working directory (or pass `--csv <path>`). The loader exp
 | CSV column    | Used as | Type  | Notes                                 |
 | ------------- | ------- | ----- | ------------------------------------- |
 | `Parent Cell` | `cell`  | str   | Unique cell identifier at birth       |
-| `Birth Time`  | `time`  | int   | Integer time when the cell is “alive” |
+| `Birth Time`  | `time`  | int   | Time `Parent Cell` divides, i.e. when its daughters are born |
 | `parent_x`    | `x`     | float | Birth position (x)                    |
 | `parent_y`    | `y`     | float | Birth position (y)                    |
 | `parent_z`    | `z`     | float | Birth position (z)                    |
