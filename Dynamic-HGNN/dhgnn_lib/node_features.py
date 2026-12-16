@@ -22,7 +22,6 @@ present-cell mask regardless of how many extra features are appended.
 
 from __future__ import annotations
 
-import os
 from typing import Dict
 
 import numpy as np
@@ -31,6 +30,7 @@ import torch
 from sklearn.cluster import DBSCAN
 
 from .cell_universe import CellUniverse, lineage_generation_from_name
+from .temporal_data import DEFAULT_EMBRYO, load_temporal_data
 
 # DBSCAN params for the boundary-distance feature (match the spatial hyperedges).
 _BND_EPS = 15.0
@@ -38,17 +38,17 @@ _BND_MIN_SAMPLES = 3
 
 
 class NodeFeatureBuilder:
-    """Builds and caches per-timepoint node feature tensors."""
+    """Builds and caches per-timepoint node feature tensors for one embryo."""
 
     FEATURE_NAMES = [
         "x", "y", "z", "size", "lineage_generation", "presence",
         "vx", "vy", "vz", "boundary_dist",
     ]
 
-    def __init__(self, raw_dir: str, universe: CellUniverse):
+    def __init__(self, raw_dir: str, universe: CellUniverse, embryo: int = DEFAULT_EMBRYO):
         self.raw_dir = raw_dir
         self.universe = universe
-        self.ctd = pd.read_csv(os.path.join(raw_dir, "ce_temporal_data.csv"))
+        self.ctd = load_temporal_data(raw_dir, embryo)
         self.timepoints = sorted(self.ctd["time"].unique().tolist())
 
         self._pos_mean = self.ctd[["x", "y", "z", "size"]].mean().to_numpy(dtype=np.float32)
@@ -74,9 +74,8 @@ class NodeFeatureBuilder:
         """Precompute raw per-timepoint velocity and boundary-distance arrays."""
         N = len(self.universe)
         uni = self.universe
-        # deduplicated positions per timepoint (first occurrence per cell)
         pos_by_t: Dict[int, pd.DataFrame] = {
-            t: g.drop_duplicates("cell").set_index("cell")
+            t: g.set_index("cell")
             for t, g in self.ctd.groupby("time")
         }
         self._raw_vel: Dict[int, np.ndarray] = {}

@@ -9,6 +9,7 @@ Notebooks under ``notebooks/`` add the project root to ``sys.path`` and do::
 
 Modules:
     cell_universe   - fixed cell name <-> index universe (N = 1625 cells)
+    temporal_data   - loads one embryo's cell tracks from ce_temporal_data.csv
     node_features   - per-timepoint (N, 10) node feature matrices
     hyperedges      - builders for spatial/lineage/functional hyperedges
                        + writers for the lineage/spatial lookup tables
