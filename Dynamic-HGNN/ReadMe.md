@@ -25,7 +25,7 @@ This project extends the DevoGraph framework by building a **Dynamic Hypergraph 
 ```
 DHGNN/
 ├── raw_dataset/                        ← raw input files (read-only)
-│   ├── ce_temporal_data.csv            — 250,113 rows: cell positions across 190 frames
+│   ├── ce_temporal_data.csv            — 250,113 rows: cell positions across 190 frames, 14 embryos
 │   ├── cells_birth_and_pos.csv         — 642 rows: cell division records
 │   ├── Connectome.csv                  — adult C. elegans synaptic connectome
 │   ├── Alignment_map_csv.csv           — WormBase neuron→lineage name mapping
@@ -33,11 +33,12 @@ DHGNN/
 │
 ├── output_tables/                      ← generated lookup tables (3 hyperedge sources)
 │   ├── lineage_lookup_table.csv        — 642 parent/daughter-triplet hyperedges
-│   ├── spatial_lookup_table.csv        — 5,336 per-timepoint DBSCAN community hyperedges
+│   ├── spatial_lookup_table.csv        — 856 per-timepoint DBSCAN community hyperedges
 │   └── functional_lookup_table.csv     — 4,436 FFL motif hyperedges
 │
 ├── dhgnn_lib/                           ← shared package imported by the notebooks
 │   ├── cell_universe.py                — fixed cell name <-> index universe (N = 1,625)
+│   ├── temporal_data.py                — loads one embryo from ce_temporal_data.csv
 │   ├── node_features.py                — per-timepoint (N, 10) node feature matrices
 │   ├── hyperedges.py                   — spatial/lineage/functional builders + k-means/k-NN re-clustering
 │   ├── incidence.py                    — HyperedgeSet / HyperedgeBatch + H_aug(t) assembly (3 blocks)
@@ -90,7 +91,7 @@ Open `notebooks/01_data_pipeline.ipynb` … `06_testing_and_validation.ipynb` in
 - **Dynamic re-clustering (DHGNN)**: between layers the spatial block is rebuilt from the *learned embeddings* using **k-means (global) + k-NN (local)**.
 - **Node features (10)**: `x, y, z, size, lineage_generation, presence, vx, vy, vz, boundary_dist`.
 - **Cell-disjoint fate split**: fate is supervised on 80% of cells and evaluated on the held-out 20%, so accuracy reflects genuine generalisation, not identity memorisation.
-- **Duplicate handling**: `drop_duplicates('cell')` — first occurrence per cell name per frame.
+- **One embryo at a time**: `ce_temporal_data.csv` holds 14 embryos without an embryo column. `temporal_data.py` separates them; node features and spatial hyperedges use embryo 0, the only one tracked over all 190 frames. Pass `embryo=` to use another.
 
 ---
 
