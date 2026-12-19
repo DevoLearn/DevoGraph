@@ -45,11 +45,15 @@ import logging
 # Ensure log directory exists
 Path("logs").mkdir(parents=True, exist_ok=True)
 
+# Windows consoles default to a legacy code page that cannot print the status emoji
+sys.stdout.reconfigure(encoding='utf-8')
+sys.stderr.reconfigure(encoding='utf-8')
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('logs/analysis_pipeline.log'),
+        logging.FileHandler('logs/analysis_pipeline.log', encoding='utf-8'),
         logging.StreamHandler(sys.stdout)
     ]
 )

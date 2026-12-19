@@ -45,11 +45,15 @@ from devotg.visualization import (
 Path("logs").mkdir(parents=True, exist_ok=True)
 
 # Configure logging
+# Windows consoles default to a legacy code page that cannot print the status emoji
+sys.stdout.reconfigure(encoding='utf-8')
+sys.stderr.reconfigure(encoding='utf-8')
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('logs/connectome_analysis.log'),
+        logging.FileHandler('logs/connectome_analysis.log', encoding='utf-8'),
         logging.StreamHandler(sys.stdout)
     ]
 )
