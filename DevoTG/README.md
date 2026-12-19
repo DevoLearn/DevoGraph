@@ -104,7 +104,7 @@ DevoTG/
 │   └── models/                      # Saved model analysis results and weights
 │
 └── scripts/                         # Utility scripts
-    ├── run_analysis.py              # Cell division analysis pipeline
+    ├── run_cell_lineage_analysis.py # Cell division analysis pipeline
     ├── run_connectome_analysis.py   # Connectome analysis pipeline
     └── train_tgn.py                 # Model training script
 ```
@@ -131,8 +131,6 @@ conda activate devotg
 conda create --name devotg --file requirements.txt
 conda activate devotg
 
-# Install package in editable mode
-pip install -e .
 ```
 
 ### Development Setup
@@ -142,11 +140,10 @@ pip install -e .
 conda create -n devotg python=3.12
 conda activate devotg
 
-# Install dependencies
-pip install -r requirements.txt   # or use environment.yml if you want full reproducibility
-
-# Install in development mode (with dev extras)
-pip install -e ".[dev]"
+# requirements.txt and environment.yml pin linux-64 conda builds and are not pip files.
+# On Windows/macOS, or with plain pip, install the packages directly:
+pip install pandas numpy matplotlib plotly seaborn scikit-learn networkx requests openpyxl
+pip install torch==2.7.1 torch-geometric==2.6.1
 ```
 
 ## 🚀 Quick Start
