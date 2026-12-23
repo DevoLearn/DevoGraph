@@ -24,6 +24,7 @@ from sklearn.neighbors import NearestNeighbors
 
 from .cell_universe import CellUniverse, _split_members
 from .incidence import HyperedgeSet
+from .temporal_data import DEFAULT_EMBRYO, load_temporal_data
 
 SPATIAL_EPS = 15.0
 SPATIAL_MIN_SAMPLES = 3
@@ -144,18 +145,18 @@ def build_spatial_lookup_table(
     raw_dir: str,
     eps: float = SPATIAL_EPS,
     min_samples: int = SPATIAL_MIN_SAMPLES,
+    embryo: int = DEFAULT_EMBRYO,
 ) -> pd.DataFrame:
-    """Run DBSCAN(eps, min_samples) on cell positions at every timepoint.
+    """Run DBSCAN(eps, min_samples) on one embryo's cell positions at every timepoint.
 
     Each non-noise cluster becomes one row / hyperedge: ``(t, cluster_id,
     members, cluster_size)``. Noise points (label == -1) are dropped.
     """
-    ctd = pd.read_csv(os.path.join(raw_dir, "ce_temporal_data.csv"))
+    ctd = load_temporal_data(raw_dir, embryo)
 
     rows = []
     eid = 0
     for t, frame in ctd.groupby("time"):
-        frame = frame.drop_duplicates("cell")
         coords = frame[["x", "y", "z"]].to_numpy(dtype=np.float64)
         if len(frame) < min_samples:
             continue
