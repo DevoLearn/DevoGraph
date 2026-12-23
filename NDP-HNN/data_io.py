@@ -41,19 +41,30 @@ def load_dataset(csv_path: str) -> Dict[str, Any]:
 
     T_max = int(df['time'].max())
 
-    #--- birth features: (x,y,z, time/T_max), 
-    #--- placed on parent at birth; 
-    #--- daughters inherit parent birth pos
+    #--- birth times for alive masks
+    #--- each row is a division: 'time' is when `cell` divides and d1/d2 are born,
+    #--- so a cell's birth is the earliest row it appears in (its mother's row).
+    #--- cells without a mother row fall back to their own division time
+    birth_times = {}
+    for _, r in df.iterrows():
+        for c in (r.cell, r.d1, r.d2):
+            if pd.notna(c) and c != 'nan':
+                birth_times[c] = min(birth_times.get(c, int(r.time)), int(r.time))
+
+    #--- birth features: (x,y,z, birth time/T_max), 
+    #--- dividing cells use the position of their own row; 
+    #--- cells that never divide inherit their mother's position
+    dividing = set(df['cell'])
     birth_feat = np.zeros((len(cells), 4), dtype=np.float32)
     for _, r in df.iterrows():
         i = idx[r.cell]
         birth_feat[i, :3] = [r.x, r.y, r.z]
-        birth_feat[i,  3] = r.time / T_max
+        birth_feat[i,  3] = birth_times[r.cell] / T_max
         for child in (r.d1, r.d2):
-            if pd.notna(child) and child != 'nan':
+            if pd.notna(child) and child != 'nan' and child not in dividing:
                 j = idx[child]
                 birth_feat[j, :3] = [r.x, r.y, r.z]
-                birth_feat[j,  3] = r.time / T_max
+                birth_feat[j,  3] = birth_times[child] / T_max
 
     #--- directed lineage graph
     G_lin = nx.DiGraph()
@@ -62,14 +73,6 @@ def load_dataset(csv_path: str) -> Dict[str, Any]:
             G_lin.add_edge(r.cell, r.d1)
         if pd.notna(r.d2) and r.d2 != 'nan':
             G_lin.add_edge(r.cell, r.d2)
-
-    #--- birth times for alive masks
-    birth_times = {}
-    for _, r in df.iterrows():
-        birth_times[r.cell] = int(r.time)
-        for child in (r.d1, r.d2):
-            if pd.notna(child) and child != 'nan':
-                birth_times[child] = int(r.time)
 
     return dict(
         df=df, cells=cells, idx=idx, T_max=T_max,
