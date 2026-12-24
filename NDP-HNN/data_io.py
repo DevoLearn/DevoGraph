@@ -33,6 +33,22 @@ def load_dataset(csv_path: str) -> Dict[str, Any]:
         if col in df.columns:
             df[col] = df[col].astype(str)
 
+    #--- some daughter names stand for several cells: tissues like 'hyp7', and
+    #--- P1-P4, which appear again in the AB lineage. Name those after their mother.
+    #--- a cell that divides keeps its name at its earliest birth
+    births = {}
+    for r in df.itertuples():
+        for d in ('d1', 'd2'):
+            births.setdefault(getattr(r, d), set()).add((r.time, r.cell, d))
+    dividing = set(df['cell'])
+    for d in ('d1', 'd2'):
+        df[d] = [
+            name if name == 'nan' or len(births[name]) == 1
+            or (name in dividing and (time, mother, d) == min(births[name]))
+            else f"{name} ({mother} {d})"
+            for name, mother, time in zip(df[d], df['cell'], df['time'])
+        ]
+
     #--- master cell list + index map
     cells = sorted(set(df['cell']) | set(df['d1']) | set(df['d2']))
     if 'nan' in cells:  # remove string "nan" artifacts
@@ -54,7 +70,6 @@ def load_dataset(csv_path: str) -> Dict[str, Any]:
     #--- birth features: (x,y,z, birth time/T_max), 
     #--- dividing cells use the position of their own row; 
     #--- cells that never divide inherit their mother's position
-    dividing = set(df['cell'])
     birth_feat = np.zeros((len(cells), 4), dtype=np.float32)
     for _, r in df.iterrows():
         i = idx[r.cell]

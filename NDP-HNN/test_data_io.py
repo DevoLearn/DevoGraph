@@ -9,6 +9,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+import networkx as nx
 import numpy as np
 import pandas as pd
 import pytest
@@ -79,3 +80,17 @@ def test_bundled_csv_founder_birth_times():
     assert birth_times['AB'] == birth_times['P1'] == 0
     assert birth_times['ABa'] == birth_times['ABp'] == 17
     assert birth_times['EMS'] == birth_times['P2'] == 18
+
+
+def test_bundled_csv_cells_sharing_a_name_are_separate():
+    ds = load_dataset(BUNDLED_CSV)
+    G = ds['G_lin']
+
+    assert nx.is_forest(G)
+    assert max(d for _, d in G.in_degree()) == 1
+
+    # the germline P1 keeps its name, the later one from the AB lineage does not
+    assert list(G.predecessors('P1')) == ['P0']
+    assert ds['birth_times']['P1 (ABplapaap d2)'] == 225
+    # both daughters of Caaaa are hyp7 cells
+    assert set(G.successors('Caaaa')) == {'hyp7 (Caaaa d1)', 'hyp7 (Caaaa d2)'}
