@@ -238,9 +238,13 @@ class DynGrowingHNN(nn.Module):
         h = torch.relu(self.lin_mix(torch.cat(outs, dim=1)))  # (N, H)
 
         if self.use_transformer:
-            h_seq = h.unsqueeze(1)              # (N,1,H)
-            h_seq = self.tf(h_seq)              # (N,1,H)
-            h     = h_seq.squeeze(1)            # (N,H)
+            alive = getattr(data, "alive", None)
+            pad = None
+            if alive is not None and bool(alive.any()):
+                pad = (~alive).unsqueeze(0)     # (1,N)
+            h_seq = h.unsqueeze(0)              # (1,N,H)
+            h_seq = self.tf(h_seq, src_key_padding_mask=pad)
+            h     = h_seq.squeeze(0)            # (N,H)
 
         if self._cell_kind == "lstm":
             if state_prev is None:
