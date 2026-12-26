@@ -97,6 +97,10 @@ def build_cell_ctdg(
 
     num_nodes = len(id_map)
 
+    # The split and the TGN memory need events in time order. Sort only after the
+    # ids are assigned: get_node_mapping() numbers the cells in file order.
+    df = df.sort_values("birth_time", kind="stable")
+
     ## Initialise per-node meta data
     coords = torch.zeros((num_nodes, 3))
     birth   = torch.full((num_nodes,), float("inf"))
@@ -104,7 +108,6 @@ def build_cell_ctdg(
 
     # Generation depth = shortest-path distance from root (P0)
     # We derive it incrementally while streaming the rows chronologically.
-    # Assumption: the table is already sorted by Birth Time.
     parent_generation: dict[str, int] = defaultdict(lambda: -1)
     parent_generation["P0"] = 0
 
