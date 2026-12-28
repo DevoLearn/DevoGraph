@@ -85,7 +85,7 @@ NDP-HNN/
 
 ## Data Format
 
-Place your CSV in the working directory (or pass `--csv <path>`). The loader expects these columns and internally renames them:
+The default dataset is `data/cells_birth_and_pos.csv`. Pass `--csv <path>` to use another file. The loader expects these columns and internally renames them:
 
 | CSV column    | Used as | Type  | Notes                                 |
 | ------------- | ------- | ----- | ------------------------------------- |
@@ -113,8 +113,8 @@ For each time `t`:
 
 **Model**: `DynGrowingHNN` (default)
 
-* Message passing: `HypergraphConv` (or `GATConv` via `--conv gat`)
-* Temporal state: `GRU` (default) or `LSTM` (`--rnn lstm`)
+* Message passing: `HypergraphConv` (or `HyperSAGEConv` via `--conv hsage`, `UniSAGEConv` via `--conv ugnn`)
+* Temporal state: `GRU` (default), `LSTM` (`--rnn lstm`) or plain `RNN` (`--rnn rnn`)
 * Optional tiny Transformer on hidden states (`--tf`)
 * Readout predicts next-step `(x, y, z)` per node
 
@@ -131,7 +131,7 @@ For each time `t`:
 
 ```bash
 python main.py \
-  --csv cells_birth_and_pos.csv \
+  --csv data/cells_birth_and_pos.csv \
   --epochs 30 \
   --lr 1e-3 \
   --k 5 \
@@ -155,18 +155,18 @@ This will:
 ## CLI Options
 
 ```
---csv        Path to the input CSV (default: config.py)
+--csv        Path to the input CSV (default: data/cells_birth_and_pos.csv)
 --epochs     Training epochs (default: 30)
 --lr         Learning rate (default: 1e-3)
 --k          KNN size for spatial hyperedges (default: 5)
 --radius     Spatial radius (default: 25.0)
---conv       Message passing: hgcn | gat (default: hgcn)
---rnn        Temporal cell: gru | lstm (default: gru)
+--conv       Message passing: hgcn | hsage | ugnn (default: hgcn)
+--rnn        Temporal cell: gru | lstm | rnn (default: gru)
 --tf         Use a tiny Transformer encoder (flag)
 --hid        Hidden size (default: 64)
 --out        Readout size (default: 64; xyz uses first 3 dims)
 --save_dir   Output directory (default: outputs)
---emb        Path to save embeddings .npy (default: outputs/embeddings.npy)
+--emb        Path to save embeddings .npy (default: <save_dir>/embeddings_<conv>_<rnn>.npy)
 --seed       Global seed (default: 42)
 ```
 
@@ -174,7 +174,7 @@ This will:
 
 ## Outputs
 
-* `outputs/embeddings.npy` — NumPy array with shape `(T, N, D)` (hidden state per node over time)
+* `outputs/embeddings_<conv>_<rnn>.npy` (or the `--emb` path) — NumPy array with shape `(T, N, D)` (hidden state per node over time)
 * Console logs print average loss per epoch
 
 ---
@@ -186,13 +186,13 @@ import numpy as np
 from visualize import umap_2d, kmeans_labels, plot_2d_umap
 from data_io import load_dataset
 
-emb = np.load("outputs/embeddings.npy")  # (T, N, D)
+emb = np.load("outputs/embeddings_hgcn_gru.npy")  # (T, N, D)
 final = emb[-1]                           # (N, D)
 
 coords = umap_2d(final)
 labels = kmeans_labels(final, k=8)
 
-cells = load_dataset("cells_birth_and_pos.csv")["cells"]
+cells = load_dataset("data/cells_birth_and_pos.csv")["cells"]
 fig = plot_2d_umap(coords, labels, cells)
 fig.show()
 ```

@@ -39,6 +39,8 @@ def extract_embeddings(model, snapshots: List, device: str = "cuda") -> np.ndarr
     return np.stack(embeds, axis=0)  # (T, N, D)
 
 def save_embeddings(embeds: np.ndarray, path: str):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
     np.save(path, embeds)
     print(f">>> Saved embeddings to: {path} shape={embeds.shape}")
