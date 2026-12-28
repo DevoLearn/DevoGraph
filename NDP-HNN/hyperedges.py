@@ -38,11 +38,13 @@ def make_hyperedges_alive(t: int,
     spatial = []
     if len(alive_idx) >= 2:
         X = birth_feat[alive_idx, :3]
-        nbrs = NearestNeighbors(n_neighbors=min(k+1, len(alive_idx)),
-                                radius=spatial_r).fit(X)
-        _, knn = nbrs.kneighbors(X)
-        for row in knn:
-            he = tuple(sorted({alive_idx[i] for i in row}))
+        nbrs = NearestNeighbors(n_neighbors=min(k+1, len(alive_idx))).fit(X)
+        #--- kneighbors() ignores `radius`, so filter by distance
+        dist, knn = nbrs.kneighbors(X)
+        for d_row, row in zip(dist, knn):
+            he = tuple(sorted({
+                alive_idx[i] for d, i in zip(d_row, row) if d <= spatial_r
+            }))
             if len(he) > 1:
                 spatial.append(he)
 
