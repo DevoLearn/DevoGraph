@@ -48,11 +48,15 @@ def build_snapshots(dataset: Dict[str, Any],
                 dtype=torch.long
             )
 
+        alive = torch.zeros(len(cells), dtype=torch.bool)
+        alive[alive_idx] = True
+
         data = Data(
             x=torch.tensor(birth_feat, dtype=torch.float32),
             edge_index=edge_index,
             edge_attr=e_types,
-            t=torch.tensor([t] * len(cells), dtype=torch.long)
+            t=torch.tensor([t] * len(cells), dtype=torch.long),
+            alive=alive,
         )
         snapshots.append(data)
     return snapshots
