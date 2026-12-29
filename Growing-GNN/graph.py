@@ -41,32 +41,25 @@ class Graph:
         """
         if len(daughter_labels) != 2:
             raise ValueError("daughter_labels must contain exactly two elements.")
-        keys = list(self.labels.keys())
-        if parent_index not in keys:
+        if parent_index not in self.labels:
             raise ValueError("parent_index not found in graph labels.")
-        parent_pos = keys.index(parent_index)
 
-        # Backup the part of the labels before the parent
-        new_labels = {k: self.labels[k] for k in keys[:parent_pos]}
-
-        # Assign the daughter labels at the correct positions
-        new_labels[parent_index] = daughter_labels[0]  # First daughter
-        new_labels[self.nodes.size(0)] = daughter_labels[1]  # Second daughter
-
-        # Append the remaining labels after the parent
-        new_labels.update({k: self.labels[k] for k in keys[parent_pos + 1:]})
-
-        # Update labels
-        self.labels = new_labels
+        # The first daughter takes the parent's index, the second gets a new one
+        # at the end, so every label and edge index stays equal to its node row.
+        self.labels = {
+            **self.labels,
+            parent_index: daughter_labels[0],
+            self.nodes.size(0): daughter_labels[1],
+        }
 
         # Update the edge dictionary
         self.update_edge_dict(parent_index, daughter_labels[0], daughter_labels[1])
 
-        return self.add_remove_nodes(daughters, parent_pos)
+        return self.add_remove_nodes(daughters, parent_index)
 
     def add_remove_nodes(self, new_nodes: torch.Tensor, parent_index: int) -> Tuple['Graph', torch.Tensor]:
         """
-        Remove the parent node and insert new daughter nodes.
+        Replace the parent node with the first new node and append the others.
 
         Args:
             new_nodes (torch.Tensor): Embeddings for the daughter nodes.
@@ -84,11 +77,10 @@ class Graph:
         if parent_index < 0 or parent_index >= self.nodes.size(0):
             raise IndexError("parent_index is out of bounds.")
 
-        # Split the array at the parent index into two arrays
         left_nodes = self.nodes[:parent_index]
-        right_nodes = self.nodes[parent_index + 1:]  # remove the parent node
+        right_nodes = self.nodes[parent_index + 1:]
 
-        self.nodes = torch.cat([left_nodes, new_nodes, right_nodes])
+        self.nodes = torch.cat([left_nodes, new_nodes[:1], right_nodes, new_nodes[1:]])
 
         return Graph(self.nodes, self.edge_dict, self.labels), self.nodes
 
@@ -115,14 +107,15 @@ class Graph:
         except ValueError:
             raise ValueError("Daughter labels not found in graph labels.")
 
-        self.edge_dict[daughter1_index] = [daughter2_index] + parent_neighbors
-        self.edge_dict[daughter2_index] = [daughter1_index] + parent_neighbors
-
-        for node, connections in self.edge_dict.items():
+        for connections in self.edge_dict.values():
             if parent_index in connections:
                 connections.remove(parent_index)
-                if node not in [daughter1_index, daughter2_index]:
-                    connections.extend([daughter1_index, daughter2_index])
+                connections.extend([daughter1_index, daughter2_index])
+
+        # Added after the loop: daughter1 reuses parent_index, so the loop would
+        # otherwise drop the edge from daughter2 to daughter1.
+        self.edge_dict[daughter1_index] = [daughter2_index] + parent_neighbors
+        self.edge_dict[daughter2_index] = [daughter1_index] + parent_neighbors
 
     def to_data(self) -> Data:
         """
