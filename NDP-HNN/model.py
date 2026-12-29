@@ -192,7 +192,7 @@ class DynGrowingHNN(nn.Module):
                 Conv = HypergraphConv
             elif ct == "hsage":
                 Conv = lambda in_d, hid_d, **kw: HyperSAGEConv(in_d, hid_d, **kw)
-            elif ct in ("ugnn"):  
+            elif ct == "ugnn":
                 Conv = lambda in_d, hid_d, **kw: UniSAGEConv(in_d, hid_d, **kw)
             else:
                 raise ValueError(f"unknown conv_type `{conv_type}`")

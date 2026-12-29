@@ -8,7 +8,7 @@ from pathlib import Path
 @dataclass
 class Config:
     #--- data
-    csv_path: str = "cells_birth_and_pos.csv"
+    csv_path: str = "data/cells_birth_and_pos.csv"
 
     #--- hyperedges
     knn_k: int = 5
