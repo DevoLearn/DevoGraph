@@ -106,7 +106,7 @@ Place your CSV in the working directory (or pass `--csv <path>`). The loader exp
 
 For each time `t`:
 
-1. **Alive set**: cells with `birth_time ≤ t`
+1. **Alive set**: cells with `birth_time ≤ t`. Other cells have a zero hidden state and are left out of the loss
 2. **Spatial hyperedges**: KNN neighborhoods among alive nodes (size ≥ 2), controlled by `--k` and `--radius`
 3. **Lineage hyperedges**: siblings alive at `t` (size ≥ 2)
 4. **Snapshot**: PyG `Data` with node features, bipartite incidence, and edge‐type tags (`0=spatial`, `1=lineage`)

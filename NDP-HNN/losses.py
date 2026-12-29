@@ -12,11 +12,12 @@ def incidence_bce(node_emb, data, device=None):
     embeddings (no new parameters). Logits are dot-products between every
     node and every hyperedge embedding, giving an (N, E) score matrix with
     proper gradient flow through node_emb.  Targets are the ground-truth
-    binary incidence matrix (constant, no grad).
+    binary incidence matrix (constant, no grad).  Cells that are not born yet
+    are left out when the snapshot has an `alive` mask.
 
     Args:
         node_emb: Tensor (N, D) — hidden state returned by the model.
-        data:     PyG Data object carrying edge_index and num_nodes.
+        data:     PyG Data object carrying edge_index, num_nodes and optionally alive.
         device:   optional torch device override.
     """
     dev = device or node_emb.device
@@ -41,5 +42,9 @@ def incidence_bce(node_emb, data, device=None):
 
     # --- (N, E) logits with gradient flow to model parameters ---
     logits = node_emb @ he_emb.T
+
+    alive = getattr(data, "alive", None)
+    if alive is not None:
+        logits, targets = logits[alive], targets[alive]
 
     return torch.nn.functional.binary_cross_entropy_with_logits(logits, targets)

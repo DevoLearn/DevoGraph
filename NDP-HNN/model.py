@@ -26,6 +26,15 @@ def _hyperedge_logits(h: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor
     return h @ he_emb.T  # (N, E)
 
 
+def _reset_unborn(h: torch.Tensor, data) -> torch.Tensor:
+    """
+    Zero the state of cells that are not born yet, so a cell starts from an
+    empty state at birth instead of one built up before it existed.
+    """
+    alive = getattr(data, "alive", None)
+    return h if alive is None else h * alive.unsqueeze(-1)
+
+
 class HyperSAGEConv(nn.Module):
     """
     HyperSAGE: node -> hyperedge -> node aggregation.
@@ -167,6 +176,7 @@ class DynHNN(nn.Module):
             outs.append(conv(data.x, ei))
         h = torch.relu(self.lin_mix(torch.cat(outs, dim=1)))
         h_next = h if h_prev is None else self.gru(h, h_prev)
+        h_next = _reset_unborn(h_next, data)
         pred_xyz   = self.readout(h_next)[:, :3]
         inc_logits = _hyperedge_logits(h_next, data.edge_index)
         return h_next, pred_xyz, inc_logits
@@ -252,9 +262,11 @@ class DynGrowingHNN(nn.Module):
             else:
                 h_prev, c_prev = state_prev
                 h_next, c_next = self.rnn(h, (h_prev, c_prev))
-            state_next = (h_next, c_next)
+            h_next = _reset_unborn(h_next, data)
+            state_next = (h_next, _reset_unborn(c_next, data))
         else:
             h_next     = self.rnn(h, state_prev) if state_prev is not None else self.rnn(h)
+            h_next     = _reset_unborn(h_next, data)
             state_next = h_next
 
         out        = self.readout(h_next)[:, :3]
