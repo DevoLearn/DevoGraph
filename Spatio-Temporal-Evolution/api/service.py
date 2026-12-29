@@ -123,8 +123,14 @@ def _validate(df: pd.DataFrame) -> None:
             f"hosted demo. Run the model locally for larger embryos.",
         )
     for col in ["time", "x", "y", "z", "size", "blot"]:
-        if not pd.api.types.is_numeric_dtype(pd.to_numeric(df[col], errors="coerce")):
-            raise HTTPException(400, f"Column '{col}' must be numeric.")
+        values = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
+        bad = np.flatnonzero(~np.isfinite(values))
+        if len(bad):
+            raise HTTPException(
+                400,
+                f"Column '{col}' must be numeric: {len(bad)} missing or invalid "
+                f"value(s), first in data row {bad[0] + 1}.",
+            )
 
 
 def _build_graph(X, alive_mask, e_src, e_dst, e_t) -> Data:
