@@ -54,7 +54,18 @@ class CETemporalGraphKNN(DGLDataset):
         print(f'Finish downloading {file_name}')
 
     def process(self):
-        raw_data:pd.DataFrame = pd.read_csv(self.raw_path, usecols=['cell', 'time', 'x', 'y', 'z', 'size'])
+        raw_data:pd.DataFrame = pd.read_csv(self.raw_path)
+
+        # Validate required columns exist
+        required_cols = ['cell', 'time', 'x', 'y', 'z', 'size']
+        missing_cols = [c for c in required_cols if c not in raw_data.columns]
+        if missing_cols:
+            raise KeyError(
+                f"Missing required columns in CSV: {missing_cols}. "
+                f"Available columns: {list(raw_data.columns)}"
+            )
+
+        raw_data = raw_data[required_cols]
         time_start = self.time_start if self.time_start is not None else raw_data.time.min()
         time_end = self.time_end if self.time_end is not None else raw_data.time.max()
         self.info['time_start'] = time_start

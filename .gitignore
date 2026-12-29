@@ -129,3 +129,6 @@ dmypy.json
 .pyre/
 *.pt
 .DS_Store/
+
+dockerfile
+.dockerignore
