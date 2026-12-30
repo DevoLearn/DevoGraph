@@ -97,7 +97,7 @@ The default dataset is `data/cells_birth_and_pos.csv`. Pass `--csv <path>` to us
 | `Daughter 1`  | `d1`    | str   | Optional daughter cell ID             |
 | `Daughter 2`  | `d2`    | str   | Optional daughter cell ID             |
 
-**Node features at birth:** `[x, y, z, time/T_max]`
+**Node features at birth:** `[x, y, z, time/T_max]`. The model gets and predicts `x, y, z` standardised to mean 0 and std 1; `--radius` stays in the units of the CSV.
 **Lineage graph:** directed edges `cell → d1/d2`
 
 ---

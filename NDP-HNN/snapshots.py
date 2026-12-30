@@ -11,6 +11,19 @@ from torch_geometric.data import Data
 from torch_geometric.utils import from_scipy_sparse_matrix
 from hyperedges import make_hyperedges_alive
 
+def standardise_positions(birth_feat: np.ndarray) -> np.ndarray:
+    """
+    Return a copy of birth_feat with x, y and z at mean 0 and std 1.
+
+    Raw coordinates are in the hundreds, which pushes the recurrent state to
+    the ends of tanh, where all cells look the same.
+    """
+    feat = birth_feat.copy()
+    std = feat[:, :3].std(axis=0)
+    std[std == 0] = 1.0
+    feat[:, :3] = (feat[:, :3] - feat[:, :3].mean(axis=0)) / std
+    return feat
+
 def build_snapshots(dataset: Dict[str, Any],
                     k: int,
                     spatial_radius: float) -> List[Data]:
@@ -18,6 +31,8 @@ def build_snapshots(dataset: Dict[str, Any],
     idx = dataset['idx']; T_max = dataset['T_max']
     birth_feat = dataset['birth_feat']; G_lin = dataset['G_lin']
     birth_times = dataset['birth_times']
+    #--- model input; the hyperedges below keep the original units for spatial_radius
+    node_feat = standardise_positions(birth_feat)
 
     snapshots = []
     for t in range(int(T_max) + 1):
@@ -52,7 +67,7 @@ def build_snapshots(dataset: Dict[str, Any],
         alive[alive_idx] = True
 
         data = Data(
-            x=torch.tensor(birth_feat, dtype=torch.float32),
+            x=torch.tensor(node_feat, dtype=torch.float32),
             edge_index=edge_index,
             edge_attr=e_types,
             t=torch.tensor([t] * len(cells), dtype=torch.long),
