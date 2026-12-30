@@ -14,7 +14,6 @@ def train_model(model,
                 lr: float = 1e-3,
                 device: str = "cuda") -> tuple:
 
-    birth_feat = dataset['birth_feat']
     birth_times = dataset['birth_times']
     cells = dataset['cells']
 
@@ -41,7 +40,7 @@ def train_model(model,
                 [birth_times[c] <= t for c in cells],
                 dtype=torch.bool, device=device
             )
-            target_xyz = torch.tensor(birth_feat[:, :3], device=device)[mask_next]
+            target_xyz = data.x[mask_next, :3]
 
             #--- combine your two losses
             loss_xyz = torch.nn.functional.mse_loss(pred_xyz[mask_next], target_xyz)
