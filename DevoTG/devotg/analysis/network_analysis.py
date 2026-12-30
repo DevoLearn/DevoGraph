@@ -372,6 +372,10 @@ class ConnectomeNetworkAnalyzer:
         Returns:
             Dict: Community detection results
         """
+        methods = ('louvain', 'girvan_newman', 'label_propagation')
+        if method not in methods:
+            raise ValueError(f"Unknown method {method!r}. Choose one of {methods}.")
+        
         current_edges = self.edges_df[self.edges_df['timepoint'] == timepoint]
         
         if len(current_edges) == 0:
@@ -388,7 +392,12 @@ class ConnectomeNetworkAnalyzer:
         communities = {}
         
         try:
-            if method == 'label_propagation':
+            if method == 'louvain':
+                # Fixed seed so repeated calls give the same partition
+                communities['communities'] = nx.algorithms.community.louvain_communities(G, seed=42)
+                communities['num_communities'] = len(communities['communities'])
+                
+            elif method == 'label_propagation':
                 # Label propagation algorithm
                 community_generator = nx.algorithms.community.label_propagation_communities(G)
                 communities['communities'] = list(community_generator)
