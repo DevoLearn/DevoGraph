@@ -54,19 +54,23 @@ FATE_CLASSES: tuple[str, ...] = (
 
 # Ordered (first match wins) keyword rules over the lowercased description.
 # Order matters: e.g. "pharyngeal muscle" must resolve to pharynx, not muscle;
-# sheath/socket (glia) must win over the "neuron" it is often described next to.
+# "neuron" must win over the glia, muscle or excretory cells a neuron is described next to
+# ("motor neurons, innervate dorsal muscles"), but not over the P blast cells ("for ventral
+# cord motorneurons, ventral hypodermis").
 FATE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("death", ("programmed cell death", "cell death", "apoptot", "(dies")),
     ("germline", ("germ line", "germline", "germ cell", "gonad", "distal tip",
                    "sperm", "oocyte", "spermathec")),
     ("intestine", ("intestin", "gut")),
     ("pharynx", ("pharyn", "marginal cell", "pharyngeal")),
+    ("hypodermis", ("ventral hypodermis",)),
+    ("neuron", ("neuron",)),
     ("glia", ("sheath", "socket")),
     ("muscle", ("muscle", "body wall", "body-wall")),
     ("hypodermis", ("hypoderm", "hyp7", "seam", "epiderm", "syncyti", "tail spike")),
     ("excretory", ("excretory",)),
     ("coelomocyte", ("coelom",)),
-    ("neuron", ("neuron", "interneuron", "sensory", "motor", "ganglion",
+    ("neuron", ("sensory", "motor", "ganglion",
                  "nerve", "dopaminerg", "cholinerg", "amphid", "labial",
                  "cephalic", "ray")),
 )
