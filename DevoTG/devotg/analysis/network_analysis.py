@@ -14,6 +14,7 @@ from typing import Dict, List, Tuple, Optional
 import logging
 # from devotg.utils.make_json_safe import make_json_safe
 
+from ..utils.graph import build_weighted_digraph
 
 logger = logging.getLogger(__name__)
 
@@ -52,13 +53,7 @@ class ConnectomeNetworkAnalyzer:
             current_edges = self.edges_df[self.edges_df['timepoint'] == timepoint]
             
             # Create NetworkX graph
-            G = nx.from_pandas_edgelist(
-                current_edges,
-                source='source_name',
-                target='target_name',
-                edge_attr='weight',
-                create_using=nx.DiGraph()
-            )
+            G = build_weighted_digraph(current_edges)
             
             # Calculate network metrics
             edges = current_edges.to_dict('records')
@@ -190,13 +185,7 @@ class ConnectomeNetworkAnalyzer:
             return {}
             
         # Create NetworkX graph
-        G = nx.from_pandas_edgelist(
-            current_edges,
-            source='source_name',
-            target='target_name',
-            edge_attr='weight',
-            create_using=nx.DiGraph()
-        )
+        G = build_weighted_digraph(current_edges)
         
         metrics = {
             'timepoint': timepoint,
@@ -325,13 +314,7 @@ class ConnectomeNetworkAnalyzer:
         if len(current_edges) == 0:
             return {}
             
-        G = nx.from_pandas_edgelist(
-            current_edges,
-            source='source_name',
-            target='target_name',
-            edge_attr='weight',
-            create_using=nx.DiGraph()
-        )
+        G = build_weighted_digraph(current_edges)
         
         # Convert to undirected for efficiency calculations
         G_undirected = G.to_undirected()

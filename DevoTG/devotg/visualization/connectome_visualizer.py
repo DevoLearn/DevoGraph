@@ -19,6 +19,8 @@ import logging
 from typing import Dict, Optional, Any
 from matplotlib.patches import Patch
 
+from ..utils.graph import build_weighted_digraph
+
 logger = logging.getLogger(__name__)
 
 
@@ -211,13 +213,7 @@ class ConnectomeVisualizer:
         current_edges = self.edges_df[self.edges_df['timepoint'] == timepoint]
         
         # Create directed graph
-        G = nx.from_pandas_edgelist(
-            current_edges,
-            source='source_name',
-            target='target_name',
-            edge_attr='weight',
-            create_using=nx.DiGraph()
-        )
+        G = build_weighted_digraph(current_edges)
         
         # Select top connected nodes
         degree_centrality = nx.degree_centrality(G)
@@ -302,13 +298,7 @@ class ConnectomeVisualizer:
             current_edges = self.edges_df[self.edges_df['timepoint'] == timepoint]
             
             # Create graph for current timepoint
-            G_t = nx.from_pandas_edgelist(
-                current_edges,
-                source='source_name',
-                target='target_name',
-                edge_attr='weight',
-                create_using=nx.DiGraph()
-            )
+            G_t = build_weighted_digraph(current_edges)
             
             # Draw all nodes faintly
             nx.draw_networkx_nodes(G_base, pos, node_size=50, node_color=base_node_colors, 
@@ -454,13 +444,7 @@ class InteractiveConnectomeVisualizer:
                 continue
                 
             # Create networkx graph
-            G = nx.from_pandas_edgelist(
-                current_edges,
-                source='source_name',
-                target='target_name',
-                edge_attr='weight',
-                create_using=nx.DiGraph()
-            )
+            G = build_weighted_digraph(current_edges)
             
             # Calculate metrics
             density = nx.density(G) if len(G.nodes()) > 0 else 0
@@ -581,13 +565,7 @@ class InteractiveConnectomeVisualizer:
             current_edges = self.edges_df[self.edges_df['timepoint'] == tp]
             
             # Create graph
-            G = nx.from_pandas_edgelist(
-                current_edges,
-                source='source_name',
-                target='target_name',
-                edge_attr='weight',
-                create_using=nx.DiGraph()
-            )
+            G = build_weighted_digraph(current_edges)
             
             # Calculate centrality measures
             if len(G.nodes()) > 1:
@@ -690,13 +668,7 @@ class InteractiveConnectomeVisualizer:
         final_timepoint = max(self.timepoints)
         final_edges = self.edges_df[self.edges_df['timepoint'] == final_timepoint]
         
-        G = nx.from_pandas_edgelist(
-            final_edges,
-            source='source_name',
-            target='target_name',
-            edge_attr=['weight', 'type'],
-            create_using=nx.DiGraph()
-        )
+        G = build_weighted_digraph(final_edges)
         
         nodes_df_copy = self.nodes_df.copy()
         if nodes_df_copy.index.name != 'node_name':
