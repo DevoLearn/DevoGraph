@@ -105,9 +105,7 @@ class ConnectomeVisualizer:
         
         # Plot 4: Average Degree
         sns.lineplot(ax=axes[1, 1], x='time_hours', y='avg_in_degree', 
-                    data=growth_df, marker='o', label='Avg. In-Degree')
-        sns.lineplot(ax=axes[1, 1], x='time_hours', y='avg_out_degree', 
-                    data=growth_df, marker='o', label='Avg. Out-Degree')
+                    data=growth_df, marker='o', label='Avg. In-Degree / Out-Degree')
         axes[1, 1].set_title('Average Node Degree')
         axes[1, 1].set_xlabel('Time (hours)')
         axes[1, 1].set_ylabel('Average Degree')
@@ -367,13 +365,10 @@ class ConnectomeVisualizer:
                 nodes_with_connections.add(edge['source_name'])
                 nodes_with_connections.add(edge['target_name'])
                 
-            # Count degree distribution
-            in_degrees = {}
-            out_degrees = {}
-            for edge in edges:
-                out_degrees[edge['source_name']] = out_degrees.get(edge['source_name'], 0) + 1
-                in_degrees[edge['target_name']] = in_degrees.get(edge['target_name'], 0) + 1
-                
+            # Every edge adds one to the in-degree of one node and to the out-degree of
+            # another, so both averages are edges / connected nodes
+            avg_degree = len(edges) / len(nodes_with_connections) if nodes_with_connections else 0
+            
             # Connection density
             max_possible_edges = len(all_nodes) * (len(all_nodes) - 1)  # directed graph
             density = len(edges) / max_possible_edges if max_possible_edges > 0 else 0
@@ -388,8 +383,8 @@ class ConnectomeVisualizer:
                 'num_edges': len(edges),
                 'connected_nodes': len(nodes_with_connections),
                 'connection_density': density,
-                'avg_in_degree': np.mean(list(in_degrees.values())) if in_degrees else 0,
-                'avg_out_degree': np.mean(list(out_degrees.values())) if out_degrees else 0,
+                'avg_in_degree': avg_degree,
+                'avg_out_degree': avg_degree,
             })
             
         return pd.DataFrame(growth_analysis)
