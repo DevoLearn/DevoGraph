@@ -130,11 +130,12 @@ def build_cell_ctdg(
             # unseen ancestor – assume last known generation + 1 later
             pass
 
-        # Assign generation numbers to daughters
-        parent_generation[row.daughter_1] = g_p + 1
-        parent_generation[row.daughter_2] = g_p + 1
-        gen[d1_id] = g_p + 1
-        gen[d2_id] = g_p + 1
+        # Assign generation numbers to daughters. Some names are used again later (P1-P4
+        # also appear in the AB lineage), so only the first birth counts.
+        for daughter, d_id in ((row.daughter_1, d1_id), (row.daughter_2, d2_id)):
+            if gen[d_id] < 0:
+                parent_generation[daughter] = g_p + 1
+                gen[d_id] = g_p + 1
         birth[d1_id] = min(birth[d1_id], float(row.birth_time))
         birth[d2_id] = min(birth[d2_id], float(row.birth_time))
 

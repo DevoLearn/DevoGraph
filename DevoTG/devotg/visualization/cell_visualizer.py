@@ -106,15 +106,18 @@ class CellDivisionVisualizer:
         self.generation_map = {}
 
         # Find root cell (appears as parent but not as daughter)
-        daughters = set()
         parents = set()
+
+        # Some names are used again later (P1-P4 also appear in the AB lineage).
+        # Events are sorted by time, so keep the mother of the first birth.
+        self.first_mother = {}
 
         for event in self.division_events:
             parents.add(event['parent_cell'])
-            daughters.add(event['daughter1'])
-            daughters.add(event['daughter2'])
+            self.first_mother.setdefault(event['daughter1'], event['parent_cell'])
+            self.first_mother.setdefault(event['daughter2'], event['parent_cell'])
 
-        root_cells = parents - daughters
+        root_cells = parents - set(self.first_mother)
 
         # Assign generations starting from root
         for root in root_cells:
@@ -125,13 +128,12 @@ class CellDivisionVisualizer:
         """Recursively assign generations to cells"""
         for event in self.division_events:
             if event['parent_cell'] == cell_name:
-                self.generation_map[event['daughter1']] = generation + 1
-                self.generation_map[event['daughter2']] = generation + 1
                 self.cell_lineage[cell_name] = [event['daughter1'], event['daughter2']]
 
-                # Recurse for daughters
-                self._assign_generations(event['daughter1'], generation + 1)
-                self._assign_generations(event['daughter2'], generation + 1)
+                for daughter in (event['daughter1'], event['daughter2']):
+                    if self.first_mother[daughter] == cell_name:
+                        self.generation_map[daughter] = generation + 1
+                        self._assign_generations(daughter, generation + 1)
 
     def calculate_cell_properties(self):
         """Calculate cell properties for coloring"""

@@ -259,12 +259,16 @@ def lineage_analysis(df: pd.DataFrame) -> Dict[str, Any]:
     }
     
     # Generation analysis (simplified)
-    # Build a simple lineage tree to estimate generations
+    # Build a simple lineage tree to estimate generations.
+    # Some names are used again later (P1-P4 also appear in the AB lineage), so each
+    # cell is only placed under the mother of its first birth.
+    divisions = df.sort_values('Birth Time', kind='stable') if 'Birth Time' in df.columns else df
+    first_mother = {}
     lineage_tree = {}
-    for _, row in df.iterrows():
+    for _, row in divisions.iterrows():
         parent = row['Parent Cell']
         daughters = [row['Daughter 1'], row['Daughter 2']]
-        lineage_tree[parent] = daughters
+        lineage_tree[parent] = [d for d in daughters if first_mother.setdefault(d, parent) == parent]
     
     # Estimate generations by finding paths from roots
     def estimate_generation(cell, tree, visited=None, depth=0):
