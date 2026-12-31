@@ -62,13 +62,10 @@ class ConnectomeNetworkAnalyzer:
                 nodes_with_connections.add(edge['source_name'])
                 nodes_with_connections.add(edge['target_name'])
                 
-            # Count degree distribution
-            in_degrees = {}
-            out_degrees = {}
-            for edge in edges:
-                out_degrees[edge['source_name']] = out_degrees.get(edge['source_name'], 0) + 1
-                in_degrees[edge['target_name']] = in_degrees.get(edge['target_name'], 0) + 1
-                
+            # Every edge adds one to the in-degree of one node and to the out-degree of
+            # another, so both averages are edges / connected nodes
+            avg_degree = len(edges) / len(nodes_with_connections) if nodes_with_connections else 0
+            
             # Connection density
             max_possible_edges = len(all_nodes) * (len(all_nodes) - 1)  # directed graph
             density = len(edges) / max_possible_edges if max_possible_edges > 0 else 0
@@ -92,8 +89,8 @@ class ConnectomeNetworkAnalyzer:
                 'total_synapses': current_summary[('weight', 'sum')],
                 'connected_nodes': len(nodes_with_connections),
                 'connection_density': density,
-                'avg_in_degree': np.mean(list(in_degrees.values())) if in_degrees else 0,
-                'avg_out_degree': np.mean(list(out_degrees.values())) if out_degrees else 0,
+                'avg_in_degree': avg_degree,
+                'avg_out_degree': avg_degree,
                 'max_edge_weight': current_summary[('weight', 'max')],
                 'avg_edge_weight': current_summary[('weight', 'mean')]
             })
@@ -455,8 +452,8 @@ class ConnectomeNetworkAnalyzer:
             'max_edges': growth_df['num_edges'].max(),
             'max_synapses': growth_df['total_synapses'].max(),
             'final_density': growth_df['connection_density'].iloc[-1] if len(growth_df) > 0 else 0,
-            'growth_rate_edges': (growth_df['num_edges'].iloc[-1] - growth_df['num_edges'].iloc[0]) / len(growth_df) if len(growth_df) > 1 else 0,
-            'growth_rate_synapses': (growth_df['total_synapses'].iloc[-1] - growth_df['total_synapses'].iloc[0]) / len(growth_df) if len(growth_df) > 1 else 0
+            'growth_rate_edges': (growth_df['num_edges'].iloc[-1] - growth_df['num_edges'].iloc[0]) / (len(growth_df) - 1) if len(growth_df) > 1 else 0,
+            'growth_rate_synapses': (growth_df['total_synapses'].iloc[-1] - growth_df['total_synapses'].iloc[0]) / (len(growth_df) - 1) if len(growth_df) > 1 else 0
         }
         
         # Save report if path provided
