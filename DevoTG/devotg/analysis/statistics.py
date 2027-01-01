@@ -44,10 +44,13 @@ def basic_dataset_statistics(df: pd.DataFrame) -> Dict[str, Any]:
     # Cell-specific statistics
     if 'Parent Cell' in df.columns:
         parent_counts = df['Parent Cell'].value_counts()
+        unique_parents = df['Parent Cell'].nunique()
         stats_dict['parent_cell_stats'] = {
-            'unique_parents': df['Parent Cell'].nunique(),
+            'unique_parents': unique_parents,
             'total_divisions': len(df),
-            'avg_divisions_per_parent': len(df) / df['Parent Cell'].nunique(),
+            'avg_divisions_per_parent': (
+                len(df) / unique_parents if unique_parents > 0 else 0.0
+            ),
             'max_divisions_single_parent': parent_counts.iloc[0] if len(parent_counts) > 0 else 0,
             'most_active_parents': parent_counts.head(10).to_dict()
         }
@@ -92,7 +95,39 @@ def temporal_analysis(df: pd.DataFrame) -> Dict[str, Any]:
         raise ValueError("DataFrame must contain 'Birth Time' column")
     
     birth_times = df['Birth Time'].dropna()
-    
+    if birth_times.empty:
+        return {
+            'basic_stats': {
+                'min_time': None,
+                'max_time': None,
+                'time_span': None,
+                'mean_time': None,
+                'median_time': None,
+                'std_time': None,
+                'unique_time_points': 0,
+            },
+            'distribution': {
+                'histogram_counts': [],
+                'bin_edges': [],
+                'peak_time_bin': None,
+                'peak_divisions_count': 0,
+            },
+            'intervals': {
+                'mean_interval': None,
+                'median_interval': None,
+                'std_interval': None,
+                'min_interval': None,
+                'max_interval': None,
+            },
+            'activity_over_time': {
+                'peak_activity_period': None,
+                'peak_activity_count': 0,
+                'lowest_activity_period': None,
+                'lowest_activity_count': 0,
+                'activity_distribution': [],
+            },
+        }
+
     temporal_stats = {
         'basic_stats': {
             'min_time': birth_times.min(),
