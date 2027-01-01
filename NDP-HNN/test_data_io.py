@@ -94,3 +94,17 @@ def test_bundled_csv_cells_sharing_a_name_are_separate():
     assert ds['birth_times']['P1 (ABplapaap d2)'] == 225
     # both daughters of Caaaa are hyp7 cells
     assert set(G.successors('Caaaa')) == {'hyp7 (Caaaa d1)', 'hyp7 (Caaaa d2)'}
+
+
+def test_bundled_csv_lists_each_division_once():
+    df = pd.read_csv(BUNDLED_CSV)
+    repeated = df.loc[df['Parent Cell'].duplicated(), 'Parent Cell'].tolist()
+
+    assert repeated == []
+
+
+@pytest.mark.parametrize('cell', ['MSaaaaaa', 'MSaaaaap', 'MSaaaapp'])
+def test_cells_that_were_listed_twice_have_a_position(cell):
+    ds = load_dataset(BUNDLED_CSV)
+
+    assert ds['birth_feat'][ds['idx'][cell], :3].all()

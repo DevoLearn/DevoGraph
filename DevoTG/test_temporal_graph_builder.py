@@ -47,3 +47,10 @@ def test_node_ids_match_get_node_mapping(events):
         for _, row in df.iterrows() for daughter in ('Daughter 1', 'Daughter 2'))
 
     assert sorted(zip(events.src.tolist(), events.dst.tolist(), events.t.tolist())) == expected
+
+
+def test_bundled_csv_lists_each_division_once():
+    df = pd.read_csv(BUNDLED_CSV)
+    repeated = df.loc[df['Parent Cell'].duplicated(), 'Parent Cell'].tolist()
+
+    assert repeated == []
