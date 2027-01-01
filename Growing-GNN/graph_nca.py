@@ -17,6 +17,10 @@ class GraphNCA(nn.Module):
         super().__init__()
         self.graph = graph
 
+        # Division being trained, see set_division()
+        self.data = None
+        self.parent_index = None
+
         # Initialize distance matrices
         self.predicted_distance_matrix = None
         self.true_distance_matrix = None
@@ -83,20 +87,48 @@ class GraphNCA(nn.Module):
         return true_positions
 
 
-    def euclidean_distance_3d(self, node1, node2):
+    def predict_daughters(self, data, parent_index):
         """
-        Calculate Euclidean distance between two nodes in 3D space.
+        Predict the features of the two daughters of a cell.
 
         Args:
-            node1 (Tensor): 3D position of the first node.
-            node2 (Tensor): 3D position of the second node.
+            data (Data): The graph before the division.
+            parent_index (int): Index of the dividing cell.
 
         Returns:
-            Tensor: The Euclidean distance between the two nodes.
+            Tensor: Features of the daughters, shape (2, num_channels).
         """
-        diff = node1 - node2
-        dist = torch.sqrt(torch.clamp(torch.sum(diff ** 2), min=1e-9, max=1e9))
-        return dist
+        # Normalize node features
+        mean = data.x.mean(dim=0, keepdim=True)
+        std = data.x.std(dim=0, keepdim=True) + 1e-6
+
+        # Update node features using the forward pass
+        xx = self.forward((data.x - mean) / std, data.edge_index)
+
+        # Split parent cell into two daughter cells
+        return self.split_network(xx[parent_index]).view(2, self.num_channels)
+
+
+    def set_division(self, graph, parent_index, daughter_labels):
+        """
+        Select the division that objective_function() evaluates.
+
+        Args:
+            graph (Graph): The graph before the division.
+            parent_index (int): Index of the dividing cell.
+            daughter_labels (list): Labels of the two daughter cells.
+        """
+        self.graph = graph.copy()
+        self.data = self.graph.to_data()
+        self.parent_index = parent_index
+
+        # Same order as Graph.add_daughter_cells(): the first daughter replaces
+        # the parent, the second goes to the end.
+        labels = list(self.graph.labels.values())
+        labels[parent_index] = daughter_labels[0]
+        labels.append(daughter_labels[1])
+        positions = torch.stack([self.true_positions[label] for label in labels])
+        self.true_distance_matrix = torch.cdist(positions, positions)
 
 
     def objective_function(self, params):
@@ -112,11 +144,10 @@ class GraphNCA(nn.Module):
         # Assign the parameters to the model
         self.set_parameters(params)
 
-        # Update distance matrices
-        self.update_distance_matrices()
-
-        # Calculate and return loss
-        loss = self.calculate_loss()
+        # Grow the graph with these parameters and compare the distances
+        with torch.no_grad():
+            self.update_distance_matrices()
+            loss = self.calculate_loss()
         return loss.item()
 
 
@@ -134,27 +165,33 @@ class GraphNCA(nn.Module):
             start = end
 
 
-    def optimize_with_cma_es(self, graph):
+    def optimize_with_cma_es(self, graph, parent_index, daughter_labels, sigma=0.02, max_iterations=50):
         """
         Optimize model parameters using CMA-ES (Covariance Matrix Adaptation Evolution Strategy).
 
+        Trains the model on one division. Call it before grow(), which then
+        places the daughters with the trained parameters.
+
         Args:
-            graph (Graph): The graph object representing the current state of the cells.
+            graph (Graph): The graph before the division.
+            parent_index (int): Index of the dividing cell.
+            daughter_labels (list): Labels of the two daughter cells.
+            sigma (float): Initial CMA-ES step size. Large steps make the weights, and
+                with them the predicted positions, grow with every division.
+            max_iterations (int): Maximum number of CMA-ES iterations.
         """
         initial_params = torch.cat([p.flatten() for p in self.parameters()]).detach().numpy()
 
         # Initialize CMA-ES optimizer
-        es = cma.CMAEvolutionStrategy(initial_params, 0.5)
+        es = cma.CMAEvolutionStrategy(initial_params, sigma, {'maxiter': max_iterations})
 
-        self.graph = graph.copy()
+        self.set_division(graph, parent_index, daughter_labels)
 
         # Perform optimization loop
         while not es.stop():
             solutions = es.ask()
             losses = [self.objective_function(x) for x in solutions]
-            loss_tensor = torch.tensor(losses)
-            loss = torch.clamp(loss_tensor, min=-1e6, max=1e6).tolist()
-            es.tell(solutions, loss)
+            es.tell(solutions, losses)
 
         # Retrieve optimized parameters
         optimized_params = es.result.xbest
@@ -163,36 +200,13 @@ class GraphNCA(nn.Module):
 
     def update_distance_matrices(self):
         """
-        Update the predicted and true distance matrices based on node positions.
+        Update the predicted distance matrix with the daughters placed by the current parameters.
         """
-        data = self.graph.to_data()
-        data.x = torch.clamp(data.x, min=-1e6, max=1e6)
-        data.x = torch.nan_to_num(data.x, nan=0.0, posinf=1e6, neginf=-1e6)
-
-        num_nodes = data.x.size(0)
-
-        if self.predicted_distance_matrix is None or self.predicted_distance_matrix.size(0) != num_nodes:
-            self.predicted_distance_matrix = torch.zeros((num_nodes, num_nodes), dtype=torch.float32)
-            self.true_distance_matrix = torch.zeros((num_nodes, num_nodes), dtype=torch.float32)
-
-        # Update the predicted distance matrix
-        for i in range(num_nodes):
-            for j in range(i + 1, num_nodes):
-                dist = self.euclidean_distance_3d(data.x[i], data.x[j])
-                self.predicted_distance_matrix[i, j] = dist
-                self.predicted_distance_matrix[j, i] = dist
-
-        # Update the true distance matrix
-        labels = list(self.graph.labels.values())
-        for i in range(num_nodes):
-            for j in range(i + 1, num_nodes):
-                label1 = labels[i]
-                label2 = labels[j]
-                pos1 = self.true_positions[label1]
-                pos2 = self.true_positions[label2]
-                dist = self.euclidean_distance_3d(pos1, pos2)
-                self.true_distance_matrix[i, j] = dist
-                self.true_distance_matrix[j, i] = dist
+        daughters = self.predict_daughters(self.data, self.parent_index)
+        x = torch.cat([self.data.x, daughters[1:]])
+        x[self.parent_index] = daughters[0]
+        x = torch.nan_to_num(x, nan=0.0, posinf=1e6, neginf=-1e6).clamp(min=-1e6, max=1e6)
+        self.predicted_distance_matrix = torch.cdist(x, x)
 
 
     def calculate_loss(self):
@@ -227,21 +241,7 @@ class GraphNCA(nn.Module):
             updated_nodes (list): List of newly added nodes representing the daughter cells.
         """
         new_graph = graph.copy()
-        data = new_graph.to_data()
-
-        # Normalize node features
-        mean = data.x.mean(dim=0, keepdim=True)
-        std = data.x.std(dim=0, keepdim=True) + 1e-6
-        data.x = (data.x - mean) / std
-    
-        # Update node features using the forward pass
-        xx = self.forward(data.x, data.edge_index)
-
-        # Split parent cell into two daughter cells
-        split = self.split_network(xx[parent_index])
-        daughter1 = split[:self.num_channels]
-        daughter2 = split[self.num_channels:]
-        daughters = torch.stack([daughter1, daughter2])
+        daughters = self.predict_daughters(new_graph.to_data(), parent_index)
 
         # Add daughter cells to the graph
         new_graph, updated_nodes = new_graph.add_daughter_cells(daughters, parent_index, daughter_labels)
