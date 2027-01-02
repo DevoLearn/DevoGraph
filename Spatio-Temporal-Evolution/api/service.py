@@ -122,9 +122,13 @@ def _validate(df: pd.DataFrame) -> None:
             f"Embryo has {n_cells} cells, above the {MAX_CELLS} limit for this "
             f"hosted demo. Run the model locally for larger embryos.",
         )
+
     for col in ["time", "x", "y", "z", "size", "blot"]:
-        if not pd.api.types.is_numeric_dtype(pd.to_numeric(df[col], errors="coerce")):
-            raise HTTPException(400, f"Column '{col}' must be numeric.")
+        numeric_col = pd.to_numeric(df[col], errors="coerce")
+        if not np.isfinite(numeric_col).all():
+            raise HTTPException(400, f"Column '{col}' must contain finite numeric values.")
+
+        df[col] = numeric_col
 
 
 def _build_graph(X, alive_mask, e_src, e_dst, e_t) -> Data:
