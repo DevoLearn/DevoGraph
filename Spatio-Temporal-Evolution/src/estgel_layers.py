@@ -439,7 +439,9 @@ class DynamicNodeLearning(nn.Module):
         self.U_rn = nn.Linear(in_dim, in_dim)
 
     def _gcn(self, A_hat: torch.Tensor, X: torch.Tensor) -> torch.Tensor:
-        deg = A_hat.sum(dim=1, keepdim=True).clamp(min=1.0)
+        # Use L1 degree so signed DRL edge weights (from tanh) cannot cancel out
+        # or clamp negative sums to 1.0.
+        deg = A_hat.abs().sum(dim=1, keepdim=True).clamp(min=1.0)
         A_norm = A_hat / deg
         return torch.relu(A_norm @ self.W_gcn(X))
 
@@ -537,6 +539,7 @@ class ESTGELTimestepBlock(nn.Module):
             A_hat_prev = self._apply_alive_mask(A_hat_prev.to(device), alive_t)
 
         A_hat, drl_gates = self.drl(A_tilde, A_hat_prev)
+        A_hat = self._apply_alive_mask(A_hat, alive_t)
 
         X_t = data.x[:, :, t_idx].to(device)
         X_t = X_t * alive_t.unsqueeze(1).float()
@@ -546,6 +549,7 @@ class ESTGELTimestepBlock(nn.Module):
             X_hat_prev = X_hat_prev.to(device) * alive_t.unsqueeze(1).float()
 
         X_hat, dnl_gates = self.dnl(A_hat, X_t, X_hat_prev)
+        X_hat = X_hat * alive_t.unsqueeze(1).float()
 
         return DNLOutput(
             A_tilde=A_tilde,
