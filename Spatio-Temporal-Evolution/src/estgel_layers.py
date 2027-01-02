@@ -715,19 +715,18 @@ class ESTGELClassifier(nn.Module):
         if not timesteps:
             timesteps = [0]
 
-        sample_set = set(timesteps)
         collected: list[DNLOutput] = []
         collected_ts: list[int] = []
         A_hat_prev: torch.Tensor | None = None
         X_hat_prev: torch.Tensor | None = None
 
-        # Sliding window (ESTGEL paper: w=8, g=4); avoids backprop from t=0 every step.
-        t_start = min(timesteps)
-        t_stop = min(t_start + self.window_size, int(data.T))
-
+        # Step directly over the selected timesteps (matching ESTGELNodeClassifier)
+        # so late developmental steps are not truncated by window_size, and
+        # bptt_truncation bounds backpropagation depth.
+        T = int(data.T)
         steps_since_detach = 0
-        for t_idx in range(t_start, t_stop):
-            if not data.alive_mask[:, t_idx].any():
+        for t_idx in timesteps:
+            if not (0 <= t_idx < T) or not data.alive_mask[:, t_idx].any():
                 continue
             out = self.block.forward_timestep(
                 data,
@@ -737,9 +736,8 @@ class ESTGELClassifier(nn.Module):
                 mode=mode,
                 device=device,
             )
-            if t_idx in sample_set:
-                collected.append(out)
-                collected_ts.append(t_idx)
+            collected.append(out)
+            collected_ts.append(t_idx)
 
             steps_since_detach += 1
             if self.training and steps_since_detach >= self.bptt_truncation:
